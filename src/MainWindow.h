@@ -6,6 +6,9 @@ class RecipeModel;
 class DatabaseManager;
 class RecipeChart;
 class QCloseEvent;
+class QTabWidget;
+class QComboBox;
+class QTableView;
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -20,6 +23,8 @@ private slots:
     void importData();
     void fetchApiRecipe();
     void refreshChart();
+    void openRecipe();
+    void refreshCategories();
 private:
     void closeEvent(QCloseEvent *event) override;
     void setupUi();
@@ -30,5 +35,8 @@ private:
     DatabaseManager *m_database;
     RecipeChart *m_chart;
     QTableView *m_table;
+    QTableView *m_managementTable;
     QLineEdit *m_search;
+    QComboBox *m_categoryFilter;
+    QTabWidget *m_tabs;
 };
