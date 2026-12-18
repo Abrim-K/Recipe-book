@@ -30,6 +30,10 @@
 #include <QHBoxLayout>
 #include <QDialog>
 #include <QTextEdit>
+#include <QScrollArea>
+#include <QFrame>
+#include <QPixmap>
+#include <QLayoutItem>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), m_model(new RecipeModel(this)),
@@ -45,6 +49,7 @@ MainWindow::MainWindow(QWidget *parent)
         m_model->refresh();
         refreshChart();
         refreshCategories();
+        refreshRecipeCards();
     } else {
         statusBar()->showMessage(tr("Не удалось открыть базу данных"), 5000);
     }
@@ -55,30 +60,19 @@ void MainWindow::setupUi()
     setWindowTitle(tr("Кулинарная книга"));
     resize(1180, 760);
     qApp->setStyleSheet(
-        "QMainWindow { background: #f4f1eb; }"
-        "QTabWidget::pane { border: 1px solid #ded8cd; background: #fff; }"
-        "QTabBar::tab { background: #eeeae3; color: #50483e; padding: 10px 20px; "
-        "border-top-left-radius: 8px; border-top-right-radius: 8px; margin-right: 3px; }"
-        "QTabBar::tab:selected { background: #fff; color: #b85c38; font-weight: bold; }"
-        "QTableView { background: white; alternate-background-color: #faf8f4; "
-        "gridline-color: #ece7de; selection-background-color: #dcebd8; "
-        "selection-color: #263226; }"
-        "QHeaderView::section { background: #596d56; color: white; padding: 7px; border: none; }"
-        "QLineEdit, QComboBox { padding: 7px; border: 1px solid #cfc8bb; border-radius: 6px; background: white; }"
-        "QPushButton { background: #b85c38; color: white; border: none; border-radius: 7px; padding: 9px 14px; }"
-        "QPushButton:hover { background: #985033; }"
-        "QPushButton#secondary { background: #596d56; }"
+        "QMainWindow { background: #f6f7f2; }"
+        "QTabWidget::pane { border: 1px solid #dde3d8; background: #fff; }"
+        "QTabBar::tab { background: #edf1e8; color: #45523f; padding: 10px 22px; "
+        "border-top-left-radius: 9px; border-top-right-radius: 9px; margin-right: 4px; }"
+        "QTabBar::tab:selected { background: #fff; color: #d16a45; font-weight: bold; }"
+        "QTableView { background: white; alternate-background-color: #f8faf6; "
+        "gridline-color: #e4e8df; selection-background-color: #dcead7; selection-color: #263226; }"
+        "QHeaderView::section { background: #53705a; color: white; padding: 8px; border: none; }"
+        "QLineEdit, QComboBox { padding: 8px; border: 1px solid #cdd5c8; border-radius: 8px; background: white; }"
+        "QPushButton { background: #d16a45; color: white; border: none; border-radius: 8px; padding: 9px 14px; }"
+        "QPushButton:hover { background: #b95635; }"
+        "QPushButton#secondary { background: #53705a; }"
         "QToolBar { background: #fff; spacing: 6px; }");
-
-    m_table = new QTableView(this);
-    m_table->setModel(m_model);
-    m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_table->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_table->setAlternatingRowColors(true);
-    m_table->horizontalHeader()->setStretchLastSection(true);
-    m_table->verticalHeader()->setDefaultSectionSize(34);
-    m_table->setColumnHidden(3, true);
-    m_table->setColumnHidden(5, true);
 
     m_managementTable = new QTableView(this);
     m_managementTable->setModel(m_model);
@@ -87,40 +81,55 @@ void MainWindow::setupUi()
     m_managementTable->setAlternatingRowColors(true);
     m_managementTable->horizontalHeader()->setStretchLastSection(true);
     m_managementTable->verticalHeader()->setDefaultSectionSize(34);
+    m_managementTable->setColumnHidden(0, true);
     m_managementTable->setColumnHidden(3, true);
     m_managementTable->setColumnHidden(5, true);
 
-    m_tabs = new QTabWidget(this);
+    auto *root = new QWidget(this);
+    auto *rootLayout = new QVBoxLayout(root);
+    rootLayout->setContentsMargins(18, 14, 18, 14);
+    rootLayout->setSpacing(12);
 
-    auto *catalogPage = new QWidget(m_tabs);
-    auto *catalogLayout = new QVBoxLayout(catalogPage);
-    auto *catalogTitle = new QLabel(tr("Все рецепты"), catalogPage);
+    auto *catalogTitle = new QLabel(tr("Все рецепты"), root);
     QFont titleFont = catalogTitle->font();
-    titleFont.setPointSize(18);
+    titleFont.setPointSize(20);
     titleFont.setBold(true);
     catalogTitle->setFont(titleFont);
-    catalogTitle->setStyleSheet("color:#3e493d;");
+    catalogTitle->setStyleSheet("color:#34483a;");
 
-    m_search = new QLineEdit(catalogPage);
+    m_search = new QLineEdit(root);
     m_search->setPlaceholderText(tr("Поиск по названию или ингредиентам"));
     m_search->setClearButtonEnabled(true);
-    m_categoryFilter = new QComboBox(catalogPage);
+    m_categoryFilter = new QComboBox(root);
     m_categoryFilter->addItem(tr("Все категории"));
 
-    auto *filters = new QWidget(catalogPage);
+    auto *filters = new QWidget(root);
     auto *filtersLayout = new QHBoxLayout(filters);
     filtersLayout->setContentsMargins(0, 0, 0, 0);
     filtersLayout->addWidget(m_search, 1);
     filtersLayout->addWidget(m_categoryFilter);
-    catalogLayout->addWidget(catalogTitle);
-    catalogLayout->addWidget(filters);
-    catalogLayout->addWidget(m_table);
 
+    m_recipeCards = new QScrollArea(root);
+    m_recipeCards->setWidgetResizable(true);
+    m_recipeCards->setFrameShape(QFrame::NoFrame);
+    m_recipeCards->setStyleSheet("QScrollArea { background:#f6f7f2; }");
+    m_recipeCardsContainer = new QWidget(m_recipeCards);
+    m_recipeCardsLayout = new QVBoxLayout(m_recipeCardsContainer);
+    m_recipeCardsLayout->setContentsMargins(0, 0, 6, 0);
+    m_recipeCardsLayout->setSpacing(14);
+    m_recipeCardsLayout->addStretch();
+    m_recipeCards->setWidget(m_recipeCardsContainer);
+
+    rootLayout->addWidget(catalogTitle);
+    rootLayout->addWidget(filters);
+    rootLayout->addWidget(m_recipeCards, 2);
+
+    m_tabs = new QTabWidget(root);
     auto *managementPage = new QWidget(m_tabs);
     auto *managementLayout = new QVBoxLayout(managementPage);
     auto *managementTitle = new QLabel(tr("Управление рецептами"), managementPage);
     managementTitle->setFont(titleFont);
-    managementTitle->setStyleSheet("color:#3e493d;");
+    managementTitle->setStyleSheet("color:#34483a;");
     auto *managementButtons = new QWidget(managementPage);
     auto *managementButtonsLayout = new QHBoxLayout(managementButtons);
     managementButtonsLayout->setContentsMargins(0, 0, 0, 0);
@@ -145,15 +154,14 @@ void MainWindow::setupUi()
     statsLayout->addWidget(statsTitle);
     statsLayout->addWidget(m_chart);
 
-    m_tabs->addTab(catalogPage, tr("Рецепты"));
     m_tabs->addTab(managementPage, tr("Управление"));
     m_tabs->addTab(statsPage, tr("Статистика"));
-    setCentralWidget(m_tabs);
+    rootLayout->addWidget(m_tabs, 1);
+    setCentralWidget(root);
 
     statusBar()->showMessage(tr("Готово"));
     connect(m_search, &QLineEdit::textChanged, this, &MainWindow::filterRecipes);
     connect(m_categoryFilter, &QComboBox::currentTextChanged, this, &MainWindow::filterRecipes);
-    connect(m_table, &QTableView::clicked, this, &MainWindow::openRecipe);
     connect(addButton, &QPushButton::clicked, this, &MainWindow::addRecipe);
     connect(editButton, &QPushButton::clicked, this, &MainWindow::editRecipe);
     connect(deleteButton, &QPushButton::clicked, this, &MainWindow::removeRecipe);
@@ -227,12 +235,12 @@ void MainWindow::addRecipe()
     m_model->refresh();
     refreshChart();
     refreshCategories();
+    refreshRecipeCards();
 }
 
 void MainWindow::editRecipe()
 {
-    QTableView *activeTable = m_tabs && m_tabs->currentIndex() == 1
-                                  ? m_managementTable : m_table;
+    QTableView *activeTable = m_managementTable;
     const QModelIndex index = activeTable->currentIndex();
     if (!index.isValid()) return;
     const int row = index.row();
@@ -249,12 +257,12 @@ void MainWindow::editRecipe()
     m_model->refresh();
     refreshChart();
     refreshCategories();
+    refreshRecipeCards();
 }
 
 void MainWindow::removeRecipe()
 {
-    QTableView *activeTable = m_tabs && m_tabs->currentIndex() == 1
-                                  ? m_managementTable : m_table;
+    QTableView *activeTable = m_managementTable;
     const QModelIndex index = activeTable->currentIndex();
     if (!index.isValid()) return;
     if (QMessageBox::question(this, tr("Удаление"), tr("Удалить выбранный рецепт?"))
@@ -263,6 +271,7 @@ void MainWindow::removeRecipe()
     m_model->refresh();
     refreshChart();
     refreshCategories();
+    refreshRecipeCards();
 }
 
 void MainWindow::filterRecipes()
@@ -274,17 +283,90 @@ void MainWindow::filterRecipes()
         where += " AND category = '" + category.replace("'", "''") + "'";
     m_model->setQuery("SELECT id,title,ingredients,steps,category,photo_path FROM recipes "
                       "WHERE " + where + " ORDER BY title COLLATE NOCASE");
+    refreshRecipeCards();
+}
+
+void MainWindow::refreshRecipeCards()
+{
+    while (m_recipeCardsLayout->count() > 0) {
+        QLayoutItem *item = m_recipeCardsLayout->takeAt(0);
+        if (item->widget()) item->widget()->deleteLater();
+        delete item;
+    }
+
+    for (int row = 0; row < m_model->rowCount(); ++row) {
+        const int id = m_model->data(m_model->index(row, 0)).toInt();
+        const QString title = m_model->data(m_model->index(row, 1)).toString();
+        const QString ingredients = m_model->data(m_model->index(row, 2)).toString();
+        const QString photoPath = m_model->data(m_model->index(row, 5)).toString();
+
+        auto *card = new QFrame(m_recipeCardsContainer);
+        card->setObjectName("recipeCard");
+        card->setStyleSheet(
+            "#recipeCard { background:white; border:1px solid #dde3d8; border-radius:14px; }"
+            "#recipeCard QLabel { border:none; background:transparent; }");
+        card->setMinimumHeight(190);
+        auto *cardLayout = new QHBoxLayout(card);
+        cardLayout->setContentsMargins(14, 14, 14, 14);
+        cardLayout->setSpacing(20);
+
+        auto *photo = new QLabel(card);
+        photo->setFixedSize(230, 160);
+        photo->setAlignment(Qt::AlignCenter);
+        photo->setStyleSheet("background:#e8ede4; color:#71806d; border-radius:10px;");
+        QPixmap pixmap(photoPath);
+        if (!pixmap.isNull())
+            photo->setPixmap(pixmap.scaled(photo->size(), Qt::KeepAspectRatioByExpanding,
+                                           Qt::SmoothTransformation));
+        else
+            photo->setText(tr("Фото\nрецепта"));
+
+        auto *textPanel = new QWidget(card);
+        auto *textLayout = new QVBoxLayout(textPanel);
+        textLayout->setContentsMargins(0, 2, 0, 2);
+        textLayout->setSpacing(8);
+        auto *titleLabel = new QLabel(title, textPanel);
+        QFont titleFont = titleLabel->font();
+        titleFont.setPointSize(16);
+        titleFont.setBold(true);
+        titleLabel->setFont(titleFont);
+        titleLabel->setStyleSheet("color:#34483a;");
+        auto *ingredientsLabel = new QLabel(tr("<b>Ингредиенты</b><br>%1").arg(
+            ingredients.toHtmlEscaped().replace("\n", "<br>")), textPanel);
+        ingredientsLabel->setWordWrap(true);
+        ingredientsLabel->setMaximumHeight(105);
+        ingredientsLabel->setStyleSheet("color:#596158;");
+        auto *openButton = new QPushButton(tr("Рецепт"), textPanel);
+        openButton->setFixedWidth(120);
+        textLayout->addWidget(titleLabel);
+        textLayout->addWidget(ingredientsLabel);
+        textLayout->addWidget(openButton);
+        textLayout->addStretch();
+        cardLayout->addWidget(photo);
+        cardLayout->addWidget(textPanel, 1);
+        m_recipeCardsLayout->addWidget(card);
+        connect(openButton, &QPushButton::clicked, this, [this, id]() { openRecipeById(id); });
+    }
+    m_recipeCardsLayout->addStretch();
 }
 
 void MainWindow::openRecipe()
 {
-    const QModelIndex index = m_table->currentIndex();
+    const QModelIndex index = m_managementTable->currentIndex();
     if (!index.isValid()) return;
-    const int row = index.row();
-    const QString title = m_model->data(m_model->index(row, 1)).toString();
-    const QString ingredients = m_model->data(m_model->index(row, 2)).toString();
-    const QString steps = m_model->data(m_model->index(row, 3)).toString();
-    const QString category = m_model->data(m_model->index(row, 4)).toString();
+    openRecipeById(m_model->data(m_model->index(index.row(), 0)).toInt());
+}
+
+void MainWindow::openRecipeById(int id)
+{
+    QSqlQuery query;
+    query.prepare("SELECT title,ingredients,steps,category FROM recipes WHERE id=?");
+    query.addBindValue(id);
+    if (!query.exec() || !query.next()) return;
+    const QString title = query.value(0).toString();
+    const QString ingredients = query.value(1).toString();
+    const QString steps = query.value(2).toString();
+    const QString category = query.value(3).toString();
 
     QDialog dialog(this);
     dialog.setWindowTitle(title);
@@ -356,6 +438,7 @@ void MainWindow::importData()
         m_model->refresh();
         refreshChart();
         refreshCategories();
+        refreshRecipeCards();
         statusBar()->showMessage(tr("Импорт выполнен"), 3000);
         worker->deleteLater();
         thread->quit();
@@ -382,6 +465,7 @@ void MainWindow::fetchApiRecipe()
         m_model->refresh();
         refreshChart();
         refreshCategories();
+        refreshRecipeCards();
         service->deleteLater();
     });
     connect(service, &RecipeService::failed, this, [this, service](const QString &error) {
