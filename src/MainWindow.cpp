@@ -262,13 +262,13 @@ void MainWindow::refreshRecipeCards()
         card->setStyleSheet(
             "QFrame#recipeCard { background-color:#ffffff; border:1px solid #dde3d8; border-radius:14px; }"
             "QFrame#recipeCard QLabel { border:none; background:transparent; }");
-        card->setMinimumHeight(240);
+        card->setMinimumHeight(300);
         auto *cardLayout = new QHBoxLayout(card);
         cardLayout->setContentsMargins(14, 14, 14, 14);
         cardLayout->setSpacing(20);
 
         auto *photo = new QLabel(card);
-        photo->setFixedSize(230, 160);
+        photo->setFixedSize(230, 220);
         photo->setAlignment(Qt::AlignCenter);
         photo->setStyleSheet("background:#e8ede4; color:#71806d; border-radius:10px;");
         QPixmap pixmap(photoPath);
@@ -296,7 +296,6 @@ void MainWindow::refreshRecipeCards()
         auto *ingredientsLabel = new QLabel(tr("<b>Ингредиенты</b><br>%1").arg(
             ingredients.toHtmlEscaped().replace("\n", "<br>")), textPanel);
         ingredientsLabel->setWordWrap(true);
-        ingredientsLabel->setMaximumHeight(72);
         ingredientsLabel->setStyleSheet("color:#596158;");
         auto *openButton = new QPushButton(tr("Рецепт"), textPanel);
         openButton->setObjectName("recipeOpen");
