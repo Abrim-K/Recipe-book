@@ -9,6 +9,7 @@ class QComboBox;
 class QScrollArea;
 class QWidget;
 class QVBoxLayout;
+class QGridLayout;
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -39,5 +40,5 @@ private:
     QComboBox *m_categoryFilter;
     QScrollArea *m_recipeCards;
     QWidget *m_recipeCardsContainer;
-    QVBoxLayout *m_recipeCardsLayout;
+    QGridLayout *m_recipeCardsLayout;
 };

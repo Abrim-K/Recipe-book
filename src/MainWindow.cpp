@@ -34,6 +34,7 @@
 #include <QFrame>
 #include <QPixmap>
 #include <QLayoutItem>
+#include <QGridLayout>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), m_model(new RecipeModel(this)),
@@ -104,7 +105,7 @@ void MainWindow::setupUi()
     filtersLayout->addWidget(m_search);
     filtersLayout->addWidget(m_categoryFilter);
     filtersLayout->addStretch();
-    auto *addButton = new QPushButton(tr("Добавить рецепт"), filters);
+    auto *addButton = new QPushButton(tr("Добавить рецепт"), root);
     addButton->setObjectName("addRecipe");
     addButton->setFixedSize(170, 48);
     filtersLayout->addWidget(addButton);
@@ -120,10 +121,11 @@ void MainWindow::setupUi()
     QPalette cardsPalette = m_recipeCardsContainer->palette();
     cardsPalette.setColor(QPalette::Window, QColor("#a8cf84"));
     m_recipeCardsContainer->setPalette(cardsPalette);
-    m_recipeCardsLayout = new QVBoxLayout(m_recipeCardsContainer);
+    m_recipeCardsLayout = new QGridLayout(m_recipeCardsContainer);
     m_recipeCardsLayout->setContentsMargins(0, 0, 6, 0);
     m_recipeCardsLayout->setSpacing(14);
-    m_recipeCardsLayout->addStretch();
+    m_recipeCardsLayout->setColumnStretch(0, 1);
+    m_recipeCardsLayout->setColumnStretch(1, 1);
     m_recipeCards->setWidget(m_recipeCardsContainer);
 
     rootLayout->addWidget(catalogTitle);
@@ -260,12 +262,13 @@ void MainWindow::refreshRecipeCards()
         cardPalette.setColor(QPalette::Window, Qt::white);
         card->setPalette(cardPalette);
         card->setStyleSheet(
-            "QFrame#recipeCard { background-color:#ffffff; border:1px solid #dde3d8; border-radius:14px; }"
-            "QFrame#recipeCard QLabel { border:none; background:transparent; }");
+            "background-color:#ffffff; border:none;");
         card->setMinimumHeight(300);
         auto *cardLayout = new QHBoxLayout(card);
         cardLayout->setContentsMargins(14, 14, 14, 14);
         cardLayout->setSpacing(20);
+        cardLayout->setStretch(0, 0);
+        cardLayout->setStretch(1, 1);
 
         auto *photo = new QLabel(card);
         photo->setFixedSize(230, 220);
@@ -284,6 +287,8 @@ void MainWindow::refreshRecipeCards()
         textPalette.setColor(QPalette::Window, Qt::white);
         textPanel->setPalette(textPalette);
         textPanel->setStyleSheet("background:#ffffff;");
+        textPanel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+        textPanel->setMinimumWidth(220);
         auto *textLayout = new QVBoxLayout(textPanel);
         textLayout->setContentsMargins(0, 2, 0, 2);
         textLayout->setSpacing(8);
@@ -320,12 +325,11 @@ void MainWindow::refreshRecipeCards()
         textLayout->addWidget(actions);
         cardLayout->addWidget(photo);
         cardLayout->addWidget(textPanel, 1);
-        m_recipeCardsLayout->addWidget(card);
+        m_recipeCardsLayout->addWidget(card, row / 2, row % 2);
         connect(openButton, &QPushButton::clicked, this, [this, id]() { openRecipeById(id); });
         connect(editButton, &QPushButton::clicked, this, [this, id]() { editRecipeById(id); });
         connect(deleteButton, &QPushButton::clicked, this, [this, id]() { removeRecipeById(id); });
     }
-    m_recipeCardsLayout->addStretch();
 }
 
 void MainWindow::openRecipeById(int id)
