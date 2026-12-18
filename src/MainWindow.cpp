@@ -74,17 +74,6 @@ void MainWindow::setupUi()
         "QPushButton#secondary { background: #53705a; }"
         "QToolBar { background: #fff; spacing: 6px; }");
 
-    m_managementTable = new QTableView(this);
-    m_managementTable->setModel(m_model);
-    m_managementTable->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_managementTable->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_managementTable->setAlternatingRowColors(true);
-    m_managementTable->horizontalHeader()->setStretchLastSection(true);
-    m_managementTable->verticalHeader()->setDefaultSectionSize(34);
-    m_managementTable->setColumnHidden(0, true);
-    m_managementTable->setColumnHidden(3, true);
-    m_managementTable->setColumnHidden(5, true);
-
     auto *root = new QWidget(this);
     auto *rootLayout = new QVBoxLayout(root);
     rootLayout->setContentsMargins(18, 14, 18, 14);
@@ -193,28 +182,6 @@ void MainWindow::addRecipe()
     refreshRecipeCards();
 }
 
-void MainWindow::editRecipe()
-{
-    QTableView *activeTable = m_managementTable;
-    const QModelIndex index = activeTable->currentIndex();
-    if (!index.isValid()) return;
-    const int row = index.row();
-    const int id = m_model->data(m_model->index(row, 0)).toInt();
-    RecipeDialog dialog(this);
-    dialog.setValues(m_model->data(m_model->index(row, 1)).toString(),
-                     m_model->data(m_model->index(row, 2)).toString(),
-                     m_model->data(m_model->index(row, 3)).toString(),
-                     m_model->data(m_model->index(row, 4)).toString(),
-                     m_model->data(m_model->index(row, 5)).toString());
-    if (dialog.exec() != QDialog::Accepted) return;
-    m_database->updateRecipe(id, dialog.title(), dialog.ingredients(), dialog.steps(),
-                             dialog.category(), dialog.photo());
-    m_model->refresh();
-    refreshChart();
-    refreshCategories();
-    refreshRecipeCards();
-}
-
 void MainWindow::editRecipeById(int id)
 {
     QSqlQuery query;
@@ -228,20 +195,6 @@ void MainWindow::editRecipeById(int id)
     if (dialog.exec() != QDialog::Accepted) return;
     m_database->updateRecipe(id, dialog.title(), dialog.ingredients(), dialog.steps(),
                              dialog.category(), dialog.photo());
-    m_model->refresh();
-    refreshChart();
-    refreshCategories();
-    refreshRecipeCards();
-}
-
-void MainWindow::removeRecipe()
-{
-    QTableView *activeTable = m_managementTable;
-    const QModelIndex index = activeTable->currentIndex();
-    if (!index.isValid()) return;
-    if (QMessageBox::question(this, tr("Удаление"), tr("Удалить выбранный рецепт?"))
-        != QMessageBox::Yes) return;
-    m_database->removeRecipe(m_model->data(m_model->index(index.row(), 0)).toInt());
     m_model->refresh();
     refreshChart();
     refreshCategories();
@@ -345,13 +298,6 @@ void MainWindow::refreshRecipeCards()
         connect(deleteButton, &QPushButton::clicked, this, [this, id]() { removeRecipeById(id); });
     }
     m_recipeCardsLayout->addStretch();
-}
-
-void MainWindow::openRecipe()
-{
-    const QModelIndex index = m_managementTable->currentIndex();
-    if (!index.isValid()) return;
-    openRecipeById(m_model->data(m_model->index(index.row(), 0)).toInt());
 }
 
 void MainWindow::openRecipeById(int id)

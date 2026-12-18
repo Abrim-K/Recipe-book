@@ -1,6 +1,5 @@
 #pragma once
 #include <QMainWindow>
-class QTableView;
 class QLineEdit;
 class RecipeModel;
 class DatabaseManager;
@@ -17,14 +16,11 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
 private slots:
     void addRecipe();
-    void editRecipe();
-    void removeRecipe();
     void filterRecipes();
     void exportData();
     void importData();
     void fetchApiRecipe();
     void refreshChart();
-    void openRecipe();
     void refreshCategories();
     void refreshRecipeCards();
     void openRecipeById(int id);
@@ -39,7 +35,6 @@ private:
     RecipeModel *m_model;
     DatabaseManager *m_database;
     RecipeChart *m_chart;
-    QTableView *m_managementTable;
     QLineEdit *m_search;
     QComboBox *m_categoryFilter;
     QScrollArea *m_recipeCards;
