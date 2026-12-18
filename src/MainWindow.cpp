@@ -34,6 +34,7 @@
 #include <QFrame>
 #include <QPixmap>
 #include <QLayoutItem>
+#include <QFileInfo>
 #include <QGridLayout>
 
 MainWindow::MainWindow(QWidget *parent)
@@ -126,6 +127,9 @@ void MainWindow::setupUi()
     m_recipeCardsLayout->setSpacing(14);
     m_recipeCardsLayout->setColumnStretch(0, 1);
     m_recipeCardsLayout->setColumnStretch(1, 1);
+    m_recipeCardsLayout->setRowStretch(0, 0);
+    m_recipeCardsLayout->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    m_recipeCardsContainer->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
     m_recipeCards->setWidget(m_recipeCardsContainer);
 
     rootLayout->addWidget(catalogTitle);
@@ -276,7 +280,19 @@ void MainWindow::refreshRecipeCards()
         photo->setFixedSize(230, 220);
         photo->setAlignment(Qt::AlignCenter);
         photo->setStyleSheet("background:#e8ede4; color:#71806d; border-radius:10px;");
-        QPixmap pixmap(photoPath);
+        QString resolvedPhotoPath = photoPath;
+        if (!resolvedPhotoPath.isEmpty() && !QFileInfo::exists(resolvedPhotoPath)) {
+            const QString nativePath = QDir::fromNativeSeparators(resolvedPhotoPath);
+            if (nativePath.size() > 2 && nativePath.at(1) == ':' && nativePath.at(0).isLetter()) {
+#ifdef Q_OS_LINUX
+                resolvedPhotoPath = "/mnt/" + nativePath.left(1).toLower() +
+                                    nativePath.mid(2);
+#else
+                resolvedPhotoPath = nativePath;
+#endif
+            }
+        }
+        QPixmap pixmap(resolvedPhotoPath);
         if (!pixmap.isNull())
             photo->setPixmap(pixmap.scaled(photo->size(), Qt::KeepAspectRatioByExpanding,
                                            Qt::SmoothTransformation));
