@@ -158,8 +158,6 @@ void MainWindow::setupActions()
                                   " QLineEdit,QTextEdit {background:#455a64;color:white}"
                                 : "");
     });
-    auto *toolbar = addToolBar(tr("Основная"));
-    toolbar->addAction(add);
 }
 
 void MainWindow::loadSettings()
