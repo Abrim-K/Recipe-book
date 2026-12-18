@@ -33,9 +33,13 @@ MainWindow::MainWindow(QWidget *parent)
     loadSettings();
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     QDir().mkpath(dir);
-    m_database->open(dir + "/recipes.sqlite");
-    m_model->refresh();
-    refreshChart();
+    if (m_database->open(dir + "/recipes.sqlite")) {
+        m_database->seedDefaultRecipes();
+        m_model->refresh();
+        refreshChart();
+    } else {
+        statusBar()->showMessage(tr("Не удалось открыть базу данных"), 5000);
+    }
 }
 
 void MainWindow::setupUi()

@@ -38,6 +38,45 @@ bool DatabaseManager::isOpen() const
     return QSqlDatabase::database().isOpen();
 }
 
+bool DatabaseManager::seedDefaultRecipes()
+{
+    QSqlQuery countQuery("SELECT COUNT(*) FROM recipes");
+    if (!countQuery.next())
+        return false;
+    if (countQuery.value(0).toInt() > 0)
+        return true;
+
+    const struct RecipeSeed {
+        const char *title;
+        const char *ingredients;
+        const char *steps;
+        const char *category;
+    } recipes[] = {
+        {"Борщ", "Свёкла\nКапуста\nКартофель\nМясо\nЛук\nМорковь", "Сварить бульон.\nНарезать и обжарить овощи.\nДобавить овощи в бульон и варить до готовности.", "Супы"},
+        {"Паста Карбонара", "Спагетти\nБекон\nЯйца\nПармезан\nЧёрный перец", "Отварить пасту.\nОбжарить бекон.\nСмешать яйца с сыром и добавить к пасте.", "Основные блюда"},
+        {"Омлет с сыром", "Яйца\nМолоко\nСыр\nСоль\nМасло", "Взбить яйца с молоком.\nДобавить сыр.\nЖарить омлет на сковороде до готовности.", "Завтраки"},
+        {"Греческий салат", "Помидоры\nОгурцы\nПерец\nСыр фета\nОливки\nОливковое масло", "Нарезать овощи.\nДобавить фету и оливки.\nЗаправить маслом и перемешать.", "Салаты"},
+        {"Курица запечённая", "Куриные голени\nКартофель\nЧеснок\nРастительное масло\nСпеции", "Замариновать курицу.\nВыложить с картофелем на противень.\nЗапекать до готовности.", "Основные блюда"},
+        {"Овсяная каша", "Овсяные хлопья\nМолоко\nСоль\nСахар\nЯгоды", "Добавить хлопья в молоко.\nВарить помешивая.\nПодавать с ягодами.", "Завтраки"},
+        {"Сырники", "Творог\nЯйцо\nМука\nСахар\nРастительное масло", "Смешать творог с яйцом и мукой.\nСформировать сырники.\nОбжарить с двух сторон.", "Завтраки"},
+        {"Овощное рагу", "Баклажан\nКабачок\nПерец\nПомидоры\nЛук\nЧеснок", "Нарезать овощи.\nОбжарить лук и чеснок.\nДобавить овощи и тушить до мягкости.", "Основные блюда"},
+        {"Шоколадный брауни", "Шоколад\nСливочное масло\nЯйца\nСахар\nМука\nКакао", "Растопить шоколад с маслом.\nДобавить яйца и сухие ингредиенты.\nВыпекать до готовности.", "Десерты"},
+        {"Лимонад домашний", "Лимоны\nВода\nСахар\nЛёд\nМята", "Выжать сок лимонов.\nРастворить сахар в воде.\nСмешать лимонный сок, воду и лёд.", "Напитки"}
+    };
+
+    QSqlDatabase::database().transaction();
+    for (const RecipeSeed &recipe : recipes) {
+        if (!addRecipe(QString::fromUtf8(recipe.title),
+                        QString::fromUtf8(recipe.ingredients),
+                        QString::fromUtf8(recipe.steps),
+                        QString::fromUtf8(recipe.category), "")) {
+            QSqlDatabase::database().rollback();
+            return false;
+        }
+    }
+    return QSqlDatabase::database().commit();
+}
+
 bool DatabaseManager::addRecipe(const QString &title, const QString &ingredients,
                                 const QString &steps, const QString &category,
                                 const QString &photoPath)

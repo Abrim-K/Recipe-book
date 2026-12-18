@@ -22,6 +22,7 @@ public:
     bool exportCsv(const QString &fileName) const;
     QJsonArray recipes() const;
     bool isOpen() const;
+    bool seedDefaultRecipes();
 private:
     bool createSchema();
 };
