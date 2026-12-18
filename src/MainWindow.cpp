@@ -317,8 +317,8 @@ void MainWindow::refreshRecipeCards()
         actionsLayout->addStretch();
         textLayout->addWidget(titleLabel);
         textLayout->addWidget(ingredientsLabel);
-        textLayout->addWidget(actions);
         textLayout->addStretch();
+        textLayout->addWidget(actions);
         cardLayout->addWidget(photo);
         cardLayout->addWidget(textPanel, 1);
         m_recipeCardsLayout->addWidget(card);
