@@ -1,4 +1,5 @@
 build/
+build-linux/
 .qtcreator/
 *.user
 *.o

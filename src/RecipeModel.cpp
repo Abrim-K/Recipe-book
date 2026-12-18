@@ -5,7 +5,6 @@
 
 RecipeModel::RecipeModel(QObject *parent) : QSqlQueryModel(parent)
 {
-    refresh();
 }
 
 void RecipeModel::refresh()
