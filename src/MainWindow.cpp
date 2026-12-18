@@ -100,13 +100,13 @@ void MainWindow::setupUi()
 
     auto *filters = new QWidget(root);
     auto *filtersLayout = new QHBoxLayout(filters);
-    filtersLayout->setContentsMargins(0, 0, 0, 0);
+    filtersLayout->setContentsMargins(0, 0, 18, 0);
     filtersLayout->addWidget(m_search);
     filtersLayout->addWidget(m_categoryFilter);
     filtersLayout->addStretch();
     auto *addButton = new QPushButton(tr("Добавить рецепт"), filters);
     addButton->setObjectName("addRecipe");
-    addButton->setFixedSize(190, 48);
+    addButton->setFixedSize(170, 48);
     filtersLayout->addWidget(addButton);
     connect(addButton, &QPushButton::clicked, this, &MainWindow::addRecipe);
 
@@ -262,7 +262,7 @@ void MainWindow::refreshRecipeCards()
         card->setStyleSheet(
             "QFrame#recipeCard { background-color:#ffffff; border:1px solid #dde3d8; border-radius:14px; }"
             "QFrame#recipeCard QLabel { border:none; background:transparent; }");
-        card->setMinimumHeight(190);
+        card->setMinimumHeight(240);
         auto *cardLayout = new QHBoxLayout(card);
         cardLayout->setContentsMargins(14, 14, 14, 14);
         cardLayout->setSpacing(20);
@@ -296,14 +296,17 @@ void MainWindow::refreshRecipeCards()
         auto *ingredientsLabel = new QLabel(tr("<b>Ингредиенты</b><br>%1").arg(
             ingredients.toHtmlEscaped().replace("\n", "<br>")), textPanel);
         ingredientsLabel->setWordWrap(true);
-        ingredientsLabel->setMaximumHeight(105);
+        ingredientsLabel->setMaximumHeight(72);
         ingredientsLabel->setStyleSheet("color:#596158;");
         auto *openButton = new QPushButton(tr("Рецепт"), textPanel);
         openButton->setObjectName("recipeOpen");
+        openButton->setStyleSheet("background:#67a9d8; color:white; border:none; border-radius:8px; padding:9px 14px;");
         auto *editButton = new QPushButton(tr("Редактировать"), textPanel);
         editButton->setObjectName("recipeEdit");
+        editButton->setStyleSheet("background:#e67e22; color:white; border:none; border-radius:8px; padding:9px 14px;");
         auto *deleteButton = new QPushButton(tr("Удалить"), textPanel);
         deleteButton->setObjectName("recipeDelete");
+        deleteButton->setStyleSheet("background:#d9534f; color:white; border:none; border-radius:8px; padding:9px 14px;");
         auto *actions = new QWidget(textPanel);
         auto *actionsLayout = new QHBoxLayout(actions);
         actionsLayout->setContentsMargins(0, 0, 0, 0);
