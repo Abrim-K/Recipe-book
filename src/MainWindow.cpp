@@ -134,7 +134,7 @@ void MainWindow::setupUi()
 
     setCentralWidget(root);
 
-    statusBar()->showMessage(tr("Готово"));
+    statusBar()->hide();
     connect(m_search, &QLineEdit::textChanged, this, &MainWindow::filterRecipes);
     connect(m_categoryFilter, &QComboBox::currentTextChanged, this, &MainWindow::filterRecipes);
 }
@@ -263,7 +263,9 @@ void MainWindow::refreshRecipeCards()
         card->setPalette(cardPalette);
         card->setStyleSheet(
             "background-color:#ffffff; border:none;");
-        card->setMinimumHeight(300);
+        card->setFixedHeight(300);
+        card->setMaximumWidth(920);
+        card->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
         auto *cardLayout = new QHBoxLayout(card);
         cardLayout->setContentsMargins(14, 14, 14, 14);
         cardLayout->setSpacing(20);
