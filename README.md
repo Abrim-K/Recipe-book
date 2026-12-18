@@ -25,6 +25,18 @@ cmake --build build --config Release
 
 Запуск исполняемого файла находится в `build/RecipeBook` (Linux) или `build/Release/RecipeBook.exe` (Windows).
 
+### Запуск готовой Windows-версии
+
+Не запускайте `build\RecipeBook.exe` непосредственно из каталога сборки: рядом с этой копией
+нет Qt DLL и плагины могут не находиться. Запускайте дистрибутив из репозитория:
+
+```powershell
+.\run-windows.bat
+```
+
+либо откройте `dist\windows\` и запустите `RecipeBook.exe`. Все DLL и папки плагинов должны
+лежать рядом с исполняемым файлом. Не копируйте только `RecipeBook.exe` в другое место.
+
 ## Тесты
 
 ```bash
