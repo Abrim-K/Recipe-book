@@ -1,0 +1,10 @@
+build/
+dist/
+.qtcreator/
+*.user
+*.o
+*.obj
+*.exe
+*.dll
+*.so
+CMakeLists.txt.user*
