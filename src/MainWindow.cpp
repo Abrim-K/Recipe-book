@@ -71,6 +71,8 @@ void MainWindow::setupUi()
         "gridline-color: #e4e8df; selection-background-color: #dcead7; selection-color: #263226; }"
         "QHeaderView::section { background: #53705a; color: white; padding: 8px; border: none; }"
         "QLineEdit, QComboBox { padding: 8px; border: 1px solid #cdd5c8; border-radius: 8px; background: white; }"
+        "QComboBox QAbstractItemView { background: white; color: #263226; selection-background-color: #dcead7; "
+        "selection-color: #263226; outline: none; }"
         "QPushButton { background: #d16a45; color: white; border: none; border-radius: 8px; padding: 9px 14px; }"
         "QPushButton#addRecipe { background: #f2c94c; color: #463800; font-weight: bold; }"
         "QPushButton#recipeOpen { background: #67a9d8; }"
@@ -99,6 +101,18 @@ void MainWindow::setupUi()
     m_categoryFilter->addItem(tr("Все категории"));
     m_categoryFilter->setFixedWidth(180);
     m_categoryFilter->setFixedHeight(48);
+    m_categoryFilter->setMaxVisibleItems(12);
+    m_categoryFilter->view()->setStyleSheet(
+        "QAbstractItemView { background: white; color: #263226; "
+        "selection-background-color: #dcead7; selection-color: #263226; outline: none; }"
+        "QAbstractItemView::item { padding: 7px; }"
+        "QAbstractItemView::item:selected { background: #dcead7; color: #263226; }");
+    QPalette comboViewPalette = m_categoryFilter->view()->palette();
+    comboViewPalette.setColor(QPalette::Base, Qt::white);
+    comboViewPalette.setColor(QPalette::Text, QColor("#263226"));
+    comboViewPalette.setColor(QPalette::HighlightedText, QColor("#263226"));
+    comboViewPalette.setColor(QPalette::Highlight, QColor("#dcead7"));
+    m_categoryFilter->view()->setPalette(comboViewPalette);
 
     auto *filters = new QWidget(root);
     auto *filtersLayout = new QHBoxLayout(filters);
@@ -141,6 +155,9 @@ void MainWindow::setupUi()
     statusBar()->hide();
     connect(m_search, &QLineEdit::textChanged, this, &MainWindow::filterRecipes);
     connect(m_categoryFilter, &QComboBox::currentTextChanged, this, &MainWindow::filterRecipes);
+    connect(m_categoryFilter, qOverload<int>(&QComboBox::activated), this, [this](int) {
+        m_categoryFilter->hidePopup();
+    });
 }
 
 void MainWindow::setupActions()
