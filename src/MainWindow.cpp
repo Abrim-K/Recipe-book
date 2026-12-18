@@ -92,9 +92,11 @@ void MainWindow::setupUi()
     m_search->setPlaceholderText(tr("Поиск по названию или ингредиентам"));
     m_search->setClearButtonEnabled(true);
     m_search->setFixedWidth(360);
+    m_search->setFixedHeight(48);
     m_categoryFilter = new QComboBox(root);
     m_categoryFilter->addItem(tr("Все категории"));
     m_categoryFilter->setFixedWidth(180);
+    m_categoryFilter->setFixedHeight(48);
 
     auto *filters = new QWidget(root);
     auto *filtersLayout = new QHBoxLayout(filters);
@@ -104,7 +106,7 @@ void MainWindow::setupUi()
     filtersLayout->addStretch();
     auto *addButton = new QPushButton(tr("Добавить рецепт"), filters);
     addButton->setObjectName("addRecipe");
-    addButton->setMinimumHeight(m_search->sizeHint().height());
+    addButton->setFixedSize(190, 48);
     filtersLayout->addWidget(addButton);
     connect(addButton, &QPushButton::clicked, this, &MainWindow::addRecipe);
 
