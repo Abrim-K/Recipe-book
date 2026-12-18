@@ -60,7 +60,7 @@ void MainWindow::setupUi()
     setWindowTitle(tr("Кулинарная книга"));
     resize(1180, 760);
     qApp->setStyleSheet(
-        "QMainWindow { background: #f6f7f2; }"
+        "QMainWindow { background: #edf5ea; }"
         "QTabWidget::pane { border: 1px solid #dde3d8; background: #fff; }"
         "QTabBar::tab { background: #edf1e8; color: #45523f; padding: 10px 22px; "
         "border-top-left-radius: 9px; border-top-right-radius: 9px; margin-right: 4px; }"
@@ -70,8 +70,10 @@ void MainWindow::setupUi()
         "QHeaderView::section { background: #53705a; color: white; padding: 8px; border: none; }"
         "QLineEdit, QComboBox { padding: 8px; border: 1px solid #cdd5c8; border-radius: 8px; background: white; }"
         "QPushButton { background: #d16a45; color: white; border: none; border-radius: 8px; padding: 9px 14px; }"
-        "QPushButton:hover { background: #b95635; }"
-        "QPushButton#secondary { background: #53705a; }"
+        "QPushButton#addRecipe { background: #f2c94c; color: #463800; font-weight: bold; }"
+        "QPushButton#recipeOpen { background: #67a9d8; }"
+        "QPushButton#recipeEdit { background: #e67e22; }"
+        "QPushButton#recipeDelete { background: #d9534f; }"
         "QToolBar { background: #fff; spacing: 6px; }");
 
     auto *root = new QWidget(this);
@@ -86,22 +88,35 @@ void MainWindow::setupUi()
     catalogTitle->setFont(titleFont);
     catalogTitle->setStyleSheet("color:#34483a;");
 
+    auto *titleRow = new QWidget(root);
+    auto *titleLayout = new QHBoxLayout(titleRow);
+    titleLayout->setContentsMargins(0, 0, 0, 0);
+    titleLayout->addWidget(catalogTitle);
+    titleLayout->addStretch();
+    auto *addButton = new QPushButton(tr("Добавить рецепт"), titleRow);
+    addButton->setObjectName("addRecipe");
+    titleLayout->addWidget(addButton);
+    connect(addButton, &QPushButton::clicked, this, &MainWindow::addRecipe);
+
     m_search = new QLineEdit(root);
     m_search->setPlaceholderText(tr("Поиск по названию или ингредиентам"));
     m_search->setClearButtonEnabled(true);
+    m_search->setFixedWidth(360);
     m_categoryFilter = new QComboBox(root);
     m_categoryFilter->addItem(tr("Все категории"));
+    m_categoryFilter->setFixedWidth(180);
 
     auto *filters = new QWidget(root);
     auto *filtersLayout = new QHBoxLayout(filters);
     filtersLayout->setContentsMargins(0, 0, 0, 0);
-    filtersLayout->addWidget(m_search, 1);
+    filtersLayout->addWidget(m_search);
     filtersLayout->addWidget(m_categoryFilter);
+    filtersLayout->addStretch();
 
     m_recipeCards = new QScrollArea(root);
     m_recipeCards->setWidgetResizable(true);
     m_recipeCards->setFrameShape(QFrame::NoFrame);
-    m_recipeCards->setStyleSheet("QScrollArea { background:#f6f7f2; }");
+    m_recipeCards->setStyleSheet("QScrollArea { background:#edf5ea; }");
     m_recipeCardsContainer = new QWidget(m_recipeCards);
     m_recipeCardsLayout = new QVBoxLayout(m_recipeCardsContainer);
     m_recipeCardsLayout->setContentsMargins(0, 0, 6, 0);
@@ -109,7 +124,7 @@ void MainWindow::setupUi()
     m_recipeCardsLayout->addStretch();
     m_recipeCards->setWidget(m_recipeCardsContainer);
 
-    rootLayout->addWidget(catalogTitle);
+    rootLayout->addWidget(titleRow);
     rootLayout->addWidget(filters);
     rootLayout->addWidget(m_recipeCards, 2);
 
@@ -123,29 +138,24 @@ void MainWindow::setupUi()
 void MainWindow::setupActions()
 {
     auto *fileMenu = menuBar()->addMenu(tr("&Файл"));
-    auto *recipeMenu = menuBar()->addMenu(tr("&Рецепты"));
     auto *helpMenu = menuBar()->addMenu(tr("&Справка"));
-    auto *add = recipeMenu->addAction(tr("Добавить"));
+    auto *add = fileMenu->addAction(tr("Добавить рецепт"));
     add->setShortcut(QKeySequence::New);
     auto *save = fileMenu->addAction(tr("Сохранить экспорт"));
     save->setShortcut(QKeySequence::Save);
-    auto *search = fileMenu->addAction(tr("Поиск"));
-    search->setShortcut(QKeySequence::Find);
     auto *import = fileMenu->addAction(tr("Импорт JSON"));
-    auto *api = recipeMenu->addAction(tr("Получить рецепт из API"));
-    auto *theme = helpMenu->addAction(tr("Переключить тему"));
+    import->setShortcut(QKeySequence("Ctrl+F"));
+    auto *api = fileMenu->addAction(tr("Получить рецепт из API"));
+    auto *commands = helpMenu->addAction(tr("Список команд"));
     connect(add, &QAction::triggered, this, &MainWindow::addRecipe);
     connect(save, &QAction::triggered, this, &MainWindow::exportData);
     connect(import, &QAction::triggered, this, &MainWindow::importData);
-    connect(search, &QAction::triggered, m_search, qOverload<>(&QWidget::setFocus));
     connect(api, &QAction::triggered, this, &MainWindow::fetchApiRecipe);
-    connect(theme, &QAction::triggered, this, [this]() {
-        static bool dark = false;
-        dark = !dark;
-        qApp->setStyleSheet(dark ? "QMainWindow,QDialog {background:#263238;color:#eceff1}"
-                                  " QTableView {background:#37474f;color:white}"
-                                  " QLineEdit,QTextEdit {background:#455a64;color:white}"
-                                : "");
+    connect(commands, &QAction::triggered, this, [this]() {
+        QMessageBox::information(this, tr("Список команд"),
+            tr("Ctrl+N — Добавить рецепт\n"
+               "Ctrl+S — Сохранить экспорт\n"
+               "Ctrl+F — Импорт JSON"));
     });
 }
 
@@ -174,12 +184,16 @@ void MainWindow::addRecipe()
     RecipeDialog dialog(this);
     if (dialog.exec() != QDialog::Accepted) return;
     if (!m_database->addRecipe(dialog.title(), dialog.ingredients(), dialog.steps(),
-                                dialog.category(), dialog.photo()))
+                                dialog.category(), dialog.photo())) {
         QMessageBox::warning(this, tr("Ошибка"), tr("Не удалось добавить рецепт"));
+        return;
+    }
     m_model->refresh();
     refreshChart();
     refreshCategories();
     refreshRecipeCards();
+    QMessageBox::information(this, tr("Рецепт создан"),
+                             tr("Рецепт «%1» успешно создан.").arg(dialog.title()));
 }
 
 void MainWindow::editRecipeById(int id)
@@ -275,9 +289,11 @@ void MainWindow::refreshRecipeCards()
         ingredientsLabel->setMaximumHeight(105);
         ingredientsLabel->setStyleSheet("color:#596158;");
         auto *openButton = new QPushButton(tr("Рецепт"), textPanel);
+        openButton->setObjectName("recipeOpen");
         auto *editButton = new QPushButton(tr("Редактировать"), textPanel);
-        editButton->setObjectName("secondary");
+        editButton->setObjectName("recipeEdit");
         auto *deleteButton = new QPushButton(tr("Удалить"), textPanel);
+        deleteButton->setObjectName("recipeDelete");
         auto *actions = new QWidget(textPanel);
         auto *actionsLayout = new QHBoxLayout(actions);
         actionsLayout->setContentsMargins(0, 0, 0, 0);
