@@ -6,7 +6,6 @@ class RecipeModel;
 class DatabaseManager;
 class RecipeChart;
 class QCloseEvent;
-class QTabWidget;
 class QComboBox;
 class QScrollArea;
 class QWidget;
@@ -29,6 +28,8 @@ private slots:
     void refreshCategories();
     void refreshRecipeCards();
     void openRecipeById(int id);
+    void editRecipeById(int id);
+    void removeRecipeById(int id);
 private:
     void closeEvent(QCloseEvent *event) override;
     void setupUi();
@@ -41,7 +42,6 @@ private:
     QTableView *m_managementTable;
     QLineEdit *m_search;
     QComboBox *m_categoryFilter;
-    QTabWidget *m_tabs;
     QScrollArea *m_recipeCards;
     QWidget *m_recipeCardsContainer;
     QVBoxLayout *m_recipeCardsLayout;

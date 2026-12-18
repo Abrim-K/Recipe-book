@@ -37,7 +37,7 @@
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), m_model(new RecipeModel(this)),
-      m_database(new DatabaseManager(this))
+      m_database(new DatabaseManager(this)), m_chart(nullptr)
 {
     setupUi();
     setupActions();
@@ -124,47 +124,11 @@ void MainWindow::setupUi()
     rootLayout->addWidget(filters);
     rootLayout->addWidget(m_recipeCards, 2);
 
-    m_tabs = new QTabWidget(root);
-    auto *managementPage = new QWidget(m_tabs);
-    auto *managementLayout = new QVBoxLayout(managementPage);
-    auto *managementTitle = new QLabel(tr("Управление рецептами"), managementPage);
-    managementTitle->setFont(titleFont);
-    managementTitle->setStyleSheet("color:#34483a;");
-    auto *managementButtons = new QWidget(managementPage);
-    auto *managementButtonsLayout = new QHBoxLayout(managementButtons);
-    managementButtonsLayout->setContentsMargins(0, 0, 0, 0);
-    auto *addButton = new QPushButton(tr("Добавить"), managementButtons);
-    auto *editButton = new QPushButton(tr("Редактировать"), managementButtons);
-    editButton->setObjectName("secondary");
-    auto *deleteButton = new QPushButton(tr("Удалить"), managementButtons);
-    managementButtonsLayout->addWidget(addButton);
-    managementButtonsLayout->addWidget(editButton);
-    managementButtonsLayout->addWidget(deleteButton);
-    managementButtonsLayout->addStretch();
-    managementLayout->addWidget(managementTitle);
-    managementLayout->addWidget(managementButtons);
-    managementLayout->addWidget(m_managementTable);
-
-    auto *statsPage = new QWidget(m_tabs);
-    auto *statsLayout = new QVBoxLayout(statsPage);
-    auto *statsTitle = new QLabel(tr("Статистика коллекции"), statsPage);
-    statsTitle->setFont(titleFont);
-    statsTitle->setStyleSheet("color:#3e493d;");
-    m_chart = new RecipeChart(statsPage);
-    statsLayout->addWidget(statsTitle);
-    statsLayout->addWidget(m_chart);
-
-    m_tabs->addTab(managementPage, tr("Управление"));
-    m_tabs->addTab(statsPage, tr("Статистика"));
-    rootLayout->addWidget(m_tabs, 1);
     setCentralWidget(root);
 
     statusBar()->showMessage(tr("Готово"));
     connect(m_search, &QLineEdit::textChanged, this, &MainWindow::filterRecipes);
     connect(m_categoryFilter, &QComboBox::currentTextChanged, this, &MainWindow::filterRecipes);
-    connect(addButton, &QPushButton::clicked, this, &MainWindow::addRecipe);
-    connect(editButton, &QPushButton::clicked, this, &MainWindow::editRecipe);
-    connect(deleteButton, &QPushButton::clicked, this, &MainWindow::removeRecipe);
 }
 
 void MainWindow::setupActions()
@@ -178,15 +142,10 @@ void MainWindow::setupActions()
     save->setShortcut(QKeySequence::Save);
     auto *search = fileMenu->addAction(tr("Поиск"));
     search->setShortcut(QKeySequence::Find);
-    auto *edit = recipeMenu->addAction(tr("Редактировать"));
-    auto *remove = recipeMenu->addAction(tr("Удалить"));
-    remove->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_D));
     auto *import = fileMenu->addAction(tr("Импорт JSON"));
     auto *api = recipeMenu->addAction(tr("Получить рецепт из API"));
     auto *theme = helpMenu->addAction(tr("Переключить тему"));
     connect(add, &QAction::triggered, this, &MainWindow::addRecipe);
-    connect(edit, &QAction::triggered, this, &MainWindow::editRecipe);
-    connect(remove, &QAction::triggered, this, &MainWindow::removeRecipe);
     connect(save, &QAction::triggered, this, &MainWindow::exportData);
     connect(import, &QAction::triggered, this, &MainWindow::importData);
     connect(search, &QAction::triggered, m_search, qOverload<>(&QWidget::setFocus));
@@ -201,8 +160,6 @@ void MainWindow::setupActions()
     });
     auto *toolbar = addToolBar(tr("Основная"));
     toolbar->addAction(add);
-    toolbar->addAction(edit);
-    toolbar->addAction(remove);
 }
 
 void MainWindow::loadSettings()
@@ -260,6 +217,25 @@ void MainWindow::editRecipe()
     refreshRecipeCards();
 }
 
+void MainWindow::editRecipeById(int id)
+{
+    QSqlQuery query;
+    query.prepare("SELECT title,ingredients,steps,category,photo_path FROM recipes WHERE id=?");
+    query.addBindValue(id);
+    if (!query.exec() || !query.next()) return;
+    RecipeDialog dialog(this);
+    dialog.setValues(query.value(0).toString(), query.value(1).toString(),
+                     query.value(2).toString(), query.value(3).toString(),
+                     query.value(4).toString());
+    if (dialog.exec() != QDialog::Accepted) return;
+    m_database->updateRecipe(id, dialog.title(), dialog.ingredients(), dialog.steps(),
+                             dialog.category(), dialog.photo());
+    m_model->refresh();
+    refreshChart();
+    refreshCategories();
+    refreshRecipeCards();
+}
+
 void MainWindow::removeRecipe()
 {
     QTableView *activeTable = m_managementTable;
@@ -268,6 +244,17 @@ void MainWindow::removeRecipe()
     if (QMessageBox::question(this, tr("Удаление"), tr("Удалить выбранный рецепт?"))
         != QMessageBox::Yes) return;
     m_database->removeRecipe(m_model->data(m_model->index(index.row(), 0)).toInt());
+    m_model->refresh();
+    refreshChart();
+    refreshCategories();
+    refreshRecipeCards();
+}
+
+void MainWindow::removeRecipeById(int id)
+{
+    if (QMessageBox::question(this, tr("Удаление"), tr("Удалить этот рецепт?"))
+        != QMessageBox::Yes) return;
+    m_database->removeRecipe(id);
     m_model->refresh();
     refreshChart();
     refreshCategories();
@@ -337,15 +324,27 @@ void MainWindow::refreshRecipeCards()
         ingredientsLabel->setMaximumHeight(105);
         ingredientsLabel->setStyleSheet("color:#596158;");
         auto *openButton = new QPushButton(tr("Рецепт"), textPanel);
-        openButton->setFixedWidth(120);
+        auto *editButton = new QPushButton(tr("Редактировать"), textPanel);
+        editButton->setObjectName("secondary");
+        auto *deleteButton = new QPushButton(tr("Удалить"), textPanel);
+        auto *actions = new QWidget(textPanel);
+        auto *actionsLayout = new QHBoxLayout(actions);
+        actionsLayout->setContentsMargins(0, 0, 0, 0);
+        actionsLayout->setSpacing(8);
+        actionsLayout->addWidget(openButton);
+        actionsLayout->addWidget(editButton);
+        actionsLayout->addWidget(deleteButton);
+        actionsLayout->addStretch();
         textLayout->addWidget(titleLabel);
         textLayout->addWidget(ingredientsLabel);
-        textLayout->addWidget(openButton);
+        textLayout->addWidget(actions);
         textLayout->addStretch();
         cardLayout->addWidget(photo);
         cardLayout->addWidget(textPanel, 1);
         m_recipeCardsLayout->addWidget(card);
         connect(openButton, &QPushButton::clicked, this, [this, id]() { openRecipeById(id); });
+        connect(editButton, &QPushButton::clicked, this, [this, id]() { editRecipeById(id); });
+        connect(deleteButton, &QPushButton::clicked, this, [this, id]() { removeRecipeById(id); });
     }
     m_recipeCardsLayout->addStretch();
 }
@@ -477,6 +476,7 @@ void MainWindow::fetchApiRecipe()
 
 void MainWindow::refreshChart()
 {
+    if (!m_chart) return;
     QMap<QString,int> counts;
     QSqlQuery query("SELECT COALESCE(NULLIF(category,''),'Без категории'), COUNT(*) FROM recipes GROUP BY category");
     while (query.next()) counts[query.value(0).toString()] = query.value(1).toInt();
