@@ -60,7 +60,7 @@ void MainWindow::setupUi()
     setWindowTitle(tr("Кулинарная книга"));
     resize(1180, 760);
     qApp->setStyleSheet(
-        "QMainWindow { background: #b8d7a8; }"
+        "QMainWindow { background: #78ad43; }"
         "QTabWidget::pane { border: 1px solid #dde3d8; background: #fff; }"
         "QTabBar::tab { background: #edf1e8; color: #45523f; padding: 10px 22px; "
         "border-top-left-radius: 9px; border-top-right-radius: 9px; margin-right: 4px; }"
@@ -111,8 +111,10 @@ void MainWindow::setupUi()
     m_recipeCards = new QScrollArea(root);
     m_recipeCards->setWidgetResizable(true);
     m_recipeCards->setFrameShape(QFrame::NoFrame);
-    m_recipeCards->setStyleSheet("QScrollArea { background:#b8d7a8; }");
+    m_recipeCards->setStyleSheet(
+        "QScrollArea, QScrollArea::viewport { background:#a8cf84; border:none; }");
     m_recipeCardsContainer = new QWidget(m_recipeCards);
+    m_recipeCardsContainer->setStyleSheet("background:#a8cf84;");
     m_recipeCardsLayout = new QVBoxLayout(m_recipeCardsContainer);
     m_recipeCardsLayout->setContentsMargins(0, 0, 6, 0);
     m_recipeCardsLayout->setSpacing(14);
