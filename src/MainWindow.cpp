@@ -60,7 +60,7 @@ void MainWindow::setupUi()
     setWindowTitle(tr("Кулинарная книга"));
     resize(1180, 760);
     qApp->setStyleSheet(
-        "QMainWindow { background: #78ad43; }"
+        "QMainWindow { background: #a8cf84; }"
         "QTabWidget::pane { border: 1px solid #dde3d8; background: #fff; }"
         "QTabBar::tab { background: #edf1e8; color: #45523f; padding: 10px 22px; "
         "border-top-left-radius: 9px; border-top-right-radius: 9px; margin-right: 4px; }"
@@ -114,7 +114,10 @@ void MainWindow::setupUi()
     m_recipeCards->setStyleSheet(
         "QScrollArea, QScrollArea::viewport { background:#a8cf84; border:none; }");
     m_recipeCardsContainer = new QWidget(m_recipeCards);
-    m_recipeCardsContainer->setStyleSheet("background:#a8cf84;");
+    m_recipeCardsContainer->setAutoFillBackground(true);
+    QPalette cardsPalette = m_recipeCardsContainer->palette();
+    cardsPalette.setColor(QPalette::Window, QColor("#a8cf84"));
+    m_recipeCardsContainer->setPalette(cardsPalette);
     m_recipeCardsLayout = new QVBoxLayout(m_recipeCardsContainer);
     m_recipeCardsLayout->setContentsMargins(0, 0, 6, 0);
     m_recipeCardsLayout->setSpacing(14);
@@ -250,9 +253,13 @@ void MainWindow::refreshRecipeCards()
 
         auto *card = new QFrame(m_recipeCardsContainer);
         card->setObjectName("recipeCard");
+        card->setAutoFillBackground(true);
+        QPalette cardPalette = card->palette();
+        cardPalette.setColor(QPalette::Window, Qt::white);
+        card->setPalette(cardPalette);
         card->setStyleSheet(
-            "#recipeCard { background:white; border:1px solid #dde3d8; border-radius:14px; }"
-            "#recipeCard QLabel { border:none; background:transparent; }");
+            "QFrame#recipeCard { background-color:#ffffff; border:1px solid #dde3d8; border-radius:14px; }"
+            "QFrame#recipeCard QLabel { border:none; background:transparent; }");
         card->setMinimumHeight(190);
         auto *cardLayout = new QHBoxLayout(card);
         cardLayout->setContentsMargins(14, 14, 14, 14);
@@ -270,6 +277,11 @@ void MainWindow::refreshRecipeCards()
             photo->setText(tr("Фото\nрецепта"));
 
         auto *textPanel = new QWidget(card);
+        textPanel->setAutoFillBackground(true);
+        QPalette textPalette = textPanel->palette();
+        textPalette.setColor(QPalette::Window, Qt::white);
+        textPanel->setPalette(textPalette);
+        textPanel->setStyleSheet("background:#ffffff;");
         auto *textLayout = new QVBoxLayout(textPanel);
         textLayout->setContentsMargins(0, 2, 0, 2);
         textLayout->setSpacing(8);
