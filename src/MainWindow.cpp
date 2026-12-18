@@ -88,16 +88,6 @@ void MainWindow::setupUi()
     catalogTitle->setFont(titleFont);
     catalogTitle->setStyleSheet("color:#34483a;");
 
-    auto *titleRow = new QWidget(root);
-    auto *titleLayout = new QHBoxLayout(titleRow);
-    titleLayout->setContentsMargins(0, 0, 0, 0);
-    titleLayout->addWidget(catalogTitle);
-    titleLayout->addStretch();
-    auto *addButton = new QPushButton(tr("Добавить рецепт"), titleRow);
-    addButton->setObjectName("addRecipe");
-    titleLayout->addWidget(addButton);
-    connect(addButton, &QPushButton::clicked, this, &MainWindow::addRecipe);
-
     m_search = new QLineEdit(root);
     m_search->setPlaceholderText(tr("Поиск по названию или ингредиентам"));
     m_search->setClearButtonEnabled(true);
@@ -112,6 +102,11 @@ void MainWindow::setupUi()
     filtersLayout->addWidget(m_search);
     filtersLayout->addWidget(m_categoryFilter);
     filtersLayout->addStretch();
+    auto *addButton = new QPushButton(tr("Добавить рецепт"), filters);
+    addButton->setObjectName("addRecipe");
+    addButton->setMinimumHeight(m_search->sizeHint().height());
+    filtersLayout->addWidget(addButton);
+    connect(addButton, &QPushButton::clicked, this, &MainWindow::addRecipe);
 
     m_recipeCards = new QScrollArea(root);
     m_recipeCards->setWidgetResizable(true);
@@ -124,7 +119,7 @@ void MainWindow::setupUi()
     m_recipeCardsLayout->addStretch();
     m_recipeCards->setWidget(m_recipeCardsContainer);
 
-    rootLayout->addWidget(titleRow);
+    rootLayout->addWidget(catalogTitle);
     rootLayout->addWidget(filters);
     rootLayout->addWidget(m_recipeCards, 2);
 
@@ -139,18 +134,17 @@ void MainWindow::setupActions()
 {
     auto *fileMenu = menuBar()->addMenu(tr("&Файл"));
     auto *helpMenu = menuBar()->addMenu(tr("&Справка"));
-    auto *add = fileMenu->addAction(tr("Добавить рецепт"));
+    auto *add = new QAction(tr("Добавить рецепт"), this);
     add->setShortcut(QKeySequence::New);
+    addAction(add);
     auto *save = fileMenu->addAction(tr("Сохранить экспорт"));
     save->setShortcut(QKeySequence::Save);
     auto *import = fileMenu->addAction(tr("Импорт JSON"));
     import->setShortcut(QKeySequence("Ctrl+F"));
-    auto *api = fileMenu->addAction(tr("Получить рецепт из API"));
     auto *commands = helpMenu->addAction(tr("Список команд"));
     connect(add, &QAction::triggered, this, &MainWindow::addRecipe);
     connect(save, &QAction::triggered, this, &MainWindow::exportData);
     connect(import, &QAction::triggered, this, &MainWindow::importData);
-    connect(api, &QAction::triggered, this, &MainWindow::fetchApiRecipe);
     connect(commands, &QAction::triggered, this, [this]() {
         QMessageBox::information(this, tr("Список команд"),
             tr("Ctrl+N — Добавить рецепт\n"
